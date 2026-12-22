@@ -1,113 +1,50 @@
 package ticket.booking.services;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import ticket.booking.entities.Train;
+import ticket.booking.storage.JsonStore;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
+/** Train lookup, search and persistence. */
 public class TrainService {
 
-    private List<Train> trainList;
-    private ObjectMapper objectMapper = new ObjectMapper();
-    private static final String TRAIN_DB_PATH =
-            "src/main/java/ticket/booking/localDb/trains.json";
+    private final JsonStore store;
+    private final List<Train> trains;
 
-    public TrainService() throws IOException {
-        File trains = new File(TRAIN_DB_PATH);
-
-        System.out.println("Train file exists = " + trains.exists());
-        System.out.println("Absolute path = " + trains.getAbsolutePath());
-
-        trainList = objectMapper.readValue(
-                trains,
-                new TypeReference<List<Train>>() {}
-        );
-
-        System.out.println("Loaded trains = " + trainList.size());
+    public TrainService(JsonStore store) {
+        this.store = store;
+        this.trains = store.readList(JsonStore.TRAINS_FILE, new TypeReference<List<Train>>() { });
     }
 
-    public List<Train> searchTrains(String source, String destination) {
-        return trainList.stream().filter(train -> validTrain(train, source, destination)).collect(Collectors.toList());
+    /** Trains that stop at {@code source} and later at {@code destination}; case-insensitive. */
+    public synchronized List<Train> searchTrains(String source, String destination) {
+        if (isBlank(source) || isBlank(destination)) {
+            return List.of();
+        }
+        return trains.stream()
+                .filter(train -> train.servesRoute(source, destination))
+                .collect(Collectors.toList());
     }
 
-    public void addTrain(Train newTrain) {
-        // Check if a train with the same trainId already exists
-        // instead of writing Train train = null developer write Optional<Train>
-        Optional<Train> existingTrain = trainList.stream()
-                .filter(train -> train.getTrainId().equalsIgnoreCase(newTrain.getTrainId()))
+    public synchronized Optional<Train> findById(String trainId) {
+        return trains.stream()
+                .filter(train -> train.getTrainId().equalsIgnoreCase(trainId))
                 .findFirst();
-
-        if (existingTrain.isPresent()) {
-            // If a train with the same trainId exists, update it instead of adding a new one
-            updateTrain(newTrain);
-        } else {
-            // Otherwise, add the new train to the list
-            trainList.add(newTrain);
-            saveTrainListToFile();
-        }
     }
 
-    public void updateTrain(Train updatedTrain) {
-        // Find the index of the train with the same trainId
-        OptionalInt index = IntStream.range(0, trainList.size())
-                .filter(i -> trainList.get(i).getTrainId().equalsIgnoreCase(updatedTrain.getTrainId()))
-                .findFirst();
-
-        if (index.isPresent()) {
-            // If found, replace the existing train with the updated one
-            trainList.set(index.getAsInt(), updatedTrain);
-            saveTrainListToFile();
-        } else {
-            // If not found, treat it as adding a new train
-            addTrain(updatedTrain);
-        }
+    public synchronized List<Train> getTrains() {
+        return List.copyOf(trains);
     }
 
-    private void saveTrainListToFile() {
-        try {
-            objectMapper.writeValue(new File(TRAIN_DB_PATH), trainList);
-        } catch (IOException e) {
-            e.printStackTrace(); // Handle the exception based on your application's requirements
-        }
+    /** Writes the current train list (including seat state) to disk. */
+    public synchronized void save() {
+        store.writeList(JsonStore.TRAINS_FILE, trains);
     }
 
-//    private boolean validTrain(Train train, String source, String destination) {
-//        List<String> stationOrder = train.getStations();
-//
-//        int sourceIndex = stationOrder.indexOf(source.toLowerCase());
-//        int destinationIndex = stationOrder.indexOf(destination.toLowerCase());
-//
-//        return sourceIndex != -1 && destinationIndex != -1 && sourceIndex < destinationIndex;
-//    }
-private boolean validTrain(
-        Train train,
-        String source,
-        String destination) {
-
-    List<String> stationOrder = train.getStations();
-
-    System.out.println("Stations = " + stationOrder);
-    System.out.println("Source = " + source);
-    System.out.println("Destination = " + destination);
-
-    int sourceIndex =
-            stationOrder.indexOf(source.toLowerCase());
-
-    int destinationIndex =
-            stationOrder.indexOf(destination.toLowerCase());
-
-    System.out.println("sourceIndex = " + sourceIndex);
-    System.out.println("destinationIndex = " + destinationIndex);
-
-    return sourceIndex != -1
-            && destinationIndex != -1
-            && sourceIndex < destinationIndex;
-}
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
 }

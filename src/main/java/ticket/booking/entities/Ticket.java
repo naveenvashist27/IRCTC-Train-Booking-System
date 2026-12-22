@@ -1,94 +1,122 @@
 package ticket.booking.entities;
 
-import java.util.Date;
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.PropertyNamingStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
+/**
+ * A booked seat. The ticket references its train by id and records the seat
+ * position so that cancelling it can free exactly that seat.
+ */
 @JsonIgnoreProperties(ignoreUnknown = true)
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
-public class Ticket{
+public class Ticket {
 
     private String ticketId;
-
     private String userId;
-
+    private String trainId;
+    private String trainNo;
     private String source;
-
     private String destination;
+    private int row;
+    private int seat;
+    private String bookedOn;
 
-    private String dateOfTravel;
+    public Ticket() {
+    }
 
-    private Train train;
-
-    public Ticket(){}
-
-    public Ticket(String ticketId, String userId, String source, String destination, String dateOfTravel, Train train){
+    public Ticket(String ticketId, String userId, String trainId, String trainNo, String source,
+                  String destination, int row, int seat, String bookedOn) {
         this.ticketId = ticketId;
         this.userId = userId;
+        this.trainId = trainId;
+        this.trainNo = trainNo;
         this.source = source;
         this.destination = destination;
-        this.dateOfTravel = dateOfTravel;
-        this.train = train;
+        this.row = row;
+        this.seat = seat;
+        this.bookedOn = bookedOn;
     }
 
-    public String getTicketInfo(){
-        return String.format("Ticket ID: %s belongs to User %s from %s to %s on %s", ticketId, userId, source, destination, dateOfTravel);
+    /** Human readable summary; seat position is shown 1-based. */
+    @JsonIgnore
+    public String getTicketInfo() {
+        return String.format("Ticket %s | train %s (%s) | %s -> %s | row %d seat %d | booked on %s",
+                ticketId, trainId, trainNo, source, destination, row + 1, seat + 1, bookedOn);
     }
 
-    public String getTicketId(){
+    public String getTicketId() {
         return ticketId;
     }
 
-    public void setTicketId(String ticketId){
+    public void setTicketId(String ticketId) {
         this.ticketId = ticketId;
     }
 
-    public String getSource(){
-        return source;
-    }
-
-    public void setSource(String source){
-        this.source = source;
-    }
-
-    public String getUserId(){
+    public String getUserId() {
         return userId;
     }
 
-    public void setUserId(String userId){
+    public void setUserId(String userId) {
         this.userId = userId;
     }
 
-    public String getDestination(){
+    public String getTrainId() {
+        return trainId;
+    }
+
+    public void setTrainId(String trainId) {
+        this.trainId = trainId;
+    }
+
+    public String getTrainNo() {
+        return trainNo;
+    }
+
+    public void setTrainNo(String trainNo) {
+        this.trainNo = trainNo;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
+    }
+
+    public String getDestination() {
         return destination;
     }
 
-    public void setDestination(String destination){
+    public void setDestination(String destination) {
         this.destination = destination;
     }
 
-    public String getDateOfTravel(){
-        return dateOfTravel;
+    /** Zero-based row index in the train's seat grid. */
+    public int getRow() {
+        return row;
     }
 
-    public void setDateOfTravel(String dateOfTravel){
-        this.dateOfTravel = dateOfTravel;
+    public void setRow(int row) {
+        this.row = row;
     }
 
-    public Train getTrain(){
-        return train;
+    /** Zero-based seat index within the row. */
+    public int getSeat() {
+        return seat;
     }
 
-    public void setTrain(Train train){
-        this.train = train;
+    public void setSeat(int seat) {
+        this.seat = seat;
     }
 
+    public String getBookedOn() {
+        return bookedOn;
+    }
+
+    public void setBookedOn(String bookedOn) {
+        this.bookedOn = bookedOn;
+    }
 }

@@ -1,76 +1,64 @@
 package ticket.booking.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.fasterxml.jackson.databind.PropertyNamingStrategy;
-import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import lombok.Builder;
-import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
+import com.fasterxml.jackson.databind.annotation.JsonNaming;
 
+import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * A registered user. Only the BCrypt hash of the password is kept; unknown
+ * properties (such as a legacy plaintext "password" field) are ignored on load
+ * and therefore dropped on the next save.
+ */
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class User {
 
-    private String name;
-    private String password;
-    private String hashedPassword;
-    private List<Ticket> ticketsBooked;
     private String userId;
+    private String name;
+    private String hashedPassword;
+    private List<Ticket> ticketsBooked = new ArrayList<>();
 
-    public User(String name, String password, String hashedPassword, List<Ticket> ticketsBooked, String userId){
-        this.name = name;
-        this.password = password;
-        this.hashedPassword = hashedPassword;
-        this.ticketsBooked = ticketsBooked;
+    public User() {
+    }
+
+    public User(String userId, String name, String hashedPassword) {
         this.userId = userId;
-    }
-    public User(){}
-
-    public String getName() {
-        return name;
-    }
-
-    public String getPassword(){
-        return password;
-    }
-
-    public String getHashedPassword() {
-        return hashedPassword;
-    }
-
-    public List<Ticket> getTicketsBooked() {
-        return ticketsBooked;
-    }
-
-    public void printTickets(){
-        System.out.println("Total Tickets = " + ticketsBooked.size());
-        for (int i = 0; i<ticketsBooked.size(); i++){
-            System.out.println(ticketsBooked.get(i).getTicketInfo());
-        }
+        this.name = name;
+        this.hashedPassword = hashedPassword;
     }
 
     public String getUserId() {
         return userId;
     }
 
+    public void setUserId(String userId) {
+        this.userId = userId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getHashedPassword() {
+        return hashedPassword;
     }
 
     public void setHashedPassword(String hashedPassword) {
         this.hashedPassword = hashedPassword;
     }
 
-    public void setTicketsBooked(List<Ticket> ticketsBooked) {
-        this.ticketsBooked = ticketsBooked;
+    public List<Ticket> getTicketsBooked() {
+        return ticketsBooked;
     }
 
-    public void setUserId(String userId) {
-        this.userId = userId;
+    public void setTicketsBooked(List<Ticket> ticketsBooked) {
+        this.ticketsBooked = ticketsBooked == null ? new ArrayList<>() : ticketsBooked;
     }
 }

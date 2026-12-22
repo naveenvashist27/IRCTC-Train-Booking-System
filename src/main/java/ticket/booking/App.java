@@ -1,211 +1,77 @@
 package ticket.booking;
 
-import ticket.booking.entities.Ticket;
-import ticket.booking.entities.Train;
-import ticket.booking.entities.User;
-import ticket.booking.services.UserBookingService;
-import ticket.booking.util.UserServiceUtil;
+import ticket.booking.cli.Cli;
+import ticket.booking.services.BookingService;
+import ticket.booking.services.TrainService;
+import ticket.booking.services.UserService;
+import ticket.booking.storage.JsonStore;
 
-import java.io.IOException;
-import java.sql.Time;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Scanner;
-import java.util.UUID;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 
-public class App {
+/**
+ * Entry point. The data directory is taken from, in order: the
+ * {@code --data-dir <path>} argument, the {@code irctc.data.dir} system
+ * property, the {@code IRCTC_DATA_DIR} environment variable, or {@code ./data}.
+ */
+public final class App {
 
-    public static void main(String[] args) throws IOException {
-        System.out.println("Running Train Booking System");
-        Scanner scanner = new Scanner(System.in);
-        int option = 0;
-        boolean loggedIn = false;
-        Train trainSelectedForBooking = null;
-        String sourceSelected = null;
-        String destinationSelected = null;
-        UserBookingService userBookingService;
-        try{
-            userBookingService = new UserBookingService();
-        }catch(IOException ex){
-            System.out.println("There is something wrong");
-            ex.printStackTrace();
+    static final String DEFAULT_DATA_DIR = "data";
+
+    private App() {
+    }
+
+    public static void main(String[] args) {
+        Path dataDir;
+        try {
+            dataDir = resolveDataDir(args);
+        } catch (IllegalArgumentException ex) {
+            System.err.println(ex.getMessage());
+            System.err.println("Usage: java -jar irctc.jar [--data-dir <path>]");
+            System.exit(2);
             return;
         }
-        while(option!=7){
-            System.out.println("Choose option");
-            System.out.println("1. Sign up");
-            System.out.println("2. Login");
-            System.out.println("3. Fetch Bookings");
-            System.out.println("4. Search Trains");
-            System.out.println("5. Book a Seat");
-            System.out.println("6. Cancel my Booking");
-            System.out.println("7. Exit the App");
-            option = scanner.nextInt();
 
-            switch (option){
-                case 1:
-                    System.out.println("Enter the username to signup");
-                    String nameToSignUp = scanner.next();
-                    System.out.println("Enter the password to signup");
-                    String passwordToSignUp = scanner.next();
-
-                    User userToSignup = new User(nameToSignUp, passwordToSignUp, UserServiceUtil.hashPassword(passwordToSignUp), new ArrayList<>(), UUID.randomUUID().toString());
-                    Boolean signedUp =
-                            userBookingService.signUp(userToSignup);
-
-                    if(signedUp){
-                        System.out.println("Signup Successful!");
-                    }else{
-                        System.out.println("Signup Failed!");
-                    }
-                    break;
-                case 2:
-                    System.out.println("Enter the username to Login");
-                    String nameToLogin = scanner.next();
-                    System.out.println("Enter the password to signup");
-                    String passwordToLogin = scanner.next();
-                    User userToLogin = new User(
-                            nameToLogin,
-                            passwordToLogin,
-                            null,
-                            new ArrayList<>(),
-                            null
-                    );
-//                    User userToLogin = new User(nameToLogin, passwordToLogin, UserServiceUtil.hashPassword(passwordToLogin), new ArrayList<>(), UUID.randomUUID().toString());
-                    try {
-
-                        UserBookingService tempService =
-                                new UserBookingService(userToLogin);
-
-                        if(tempService.loginUser()){
-
-                            userBookingService = tempService;
-                            loggedIn = true;
-                            System.out.println("Login Successful!");
-
-                        }else{
-
-                            System.out.println("Invalid Username or Password!");
-
-                        }
-
-                    }catch(IOException ex){
-
-                        System.out.println("Login Failed!");
-
-                    }
-
-                    break;
-                case 3:
-                    if(!loggedIn){
-                        System.out.println("Please login first!");
-                        break;
-                    }
-                    System.out.println("Fetching your bookings");
-                    userBookingService.fetchBookings();
-                    break;
-                case 4:
-                    if(!loggedIn){
-                        System.out.println("Please login first!");
-                        break;
-                    }
-                    System.out.println("Type your source station");
-                    String source = scanner.next();
-                    System.out.println("Type your destination station");
-                    String dest = scanner.next();
-                    sourceSelected = source;
-                    destinationSelected = dest;
-                    List<Train> trains = userBookingService.getTrains(source, dest);
-                    if(trains.isEmpty()){
-                        System.out.println("No trains found!");
-                        break;
-                    }
-                    System.out.println("Trains found: " + trains.size());
-                    int index = 1;
-                    for (Train t: trains){
-                        System.out.println(index+" Train id : "+t.getTrainId());
-                        for (Map.Entry<String, String> entry: t.getStationTimes().entrySet()){
-                            System.out.println("station "+entry.getKey()+" time: "+entry.getValue());
-                        }
-                        index++;
-                    }
-                    System.out.println("Select a train by typing 1,2,3...");
-                    trainSelectedForBooking = trains.get(scanner.nextInt()-1);
-                    System.out.println(
-                            "Selected Train : "
-                                    + trainSelectedForBooking.getTrainId()
-                    );
-                    break;
-                case 5:
-                    if(!loggedIn){
-                        System.out.println("Please login first!");
-                        break;
-                    }
-                    if(trainSelectedForBooking == null){
-                        System.out.println(
-                                "Please search and select a train first."
-                        );
-                        break;
-                    }
-                    System.out.println("Select a seat out of these seats");
-                    List<List<Integer>> seats = userBookingService.fetchSeats(trainSelectedForBooking);
-                    System.out.println(seats);
-                    for (List<Integer> row: seats){
-                        for (Integer val: row){
-                            System.out.print(val+" ");
-                        }
-                        System.out.println();
-                    }
-                    System.out.println("Select the seat by typing the row and column");
-                    System.out.println("Enter the row");
-                    int row = scanner.nextInt();
-                    System.out.println("Enter the column");
-                    int col = scanner.nextInt();
-                    System.out.println("Booking your seat....");
-                    Boolean booked = userBookingService.bookTrainSeat(trainSelectedForBooking, row, col);
-                    if(booked.equals(Boolean.TRUE)) {
-
-
-                        Ticket ticket = new Ticket(
-                                UUID.randomUUID().toString(),
-                                userBookingService.getUser().getUserId(),
-                                sourceSelected,
-                                destinationSelected,
-                                LocalDate.now().toString(),
-                                trainSelectedForBooking
-                        );
-
-                        userBookingService.addTicketToUser(ticket);
-
-                        System.out.println(
-                                "Booked! Ticket ID = "
-                                        + ticket.getTicketId()
-                        );
-                    }else{
-                        System.out.println("Can't book this seat");
-                    }
-                    break;
-                case 6:
-                    if(!loggedIn){
-                        System.out.println("Please login first!");
-                        break;
-                    }
-                    System.out.println("Enter Ticket ID to cancel");
-                    String ticketId = scanner.next();
-                    Boolean cancelled =
-                            userBookingService.cancelBooking(ticketId);
-                    if(cancelled){
-                        System.out.println("Booking Cancelled!");
-                    }else{
-                        System.out.println("Ticket Not Found!");
-                    }
-                    break;
-
-                default:
-                    break;
-            }
+        JsonStore store;
+        UserService userService;
+        TrainService trainService;
+        try {
+            store = new JsonStore(dataDir);
+            userService = new UserService(store);
+            trainService = new TrainService(store);
+        } catch (UncheckedIOException ex) {
+            System.err.println("Failed to load data: " + ex.getMessage());
+            System.exit(1);
+            return;
         }
+        System.out.println("Using data directory: " + store.getDataDir());
+
+        BookingService bookingService = new BookingService(userService, trainService);
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        new Cli(userService, trainService, bookingService, in, System.out, System.console()).run();
+    }
+
+    static Path resolveDataDir(String[] args) {
+        for (int i = 0; i < args.length; i++) {
+            if ("--data-dir".equals(args[i])) {
+                if (i + 1 >= args.length || args[i + 1].isBlank()) {
+                    throw new IllegalArgumentException("--data-dir needs a path");
+                }
+                return Path.of(args[i + 1]);
+            }
+            throw new IllegalArgumentException("Unknown argument: " + args[i]);
+        }
+        String property = System.getProperty("irctc.data.dir");
+        if (property != null && !property.isBlank()) {
+            return Path.of(property);
+        }
+        String env = System.getenv("IRCTC_DATA_DIR");
+        if (env != null && !env.isBlank()) {
+            return Path.of(env);
+        }
+        return Path.of(DEFAULT_DATA_DIR);
     }
 }

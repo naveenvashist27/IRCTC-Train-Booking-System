@@ -1,0 +1,32 @@
+[ {
+  "train_id" : "bullet1",
+  "train_no" : "12001",
+  "seats" : [ [ 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0 ] ],
+  "station_times" : {
+    "bangalore" : "13:50:00",
+    "jaipur" : "14:50:00",
+    "delhi" : "15:50:00"
+  },
+  "stations" : [ "bangalore", "jaipur", "delhi" ]
+}, {
+  "train_id" : "vandebharat1",
+  "train_no" : "22436",
+  "seats" : [ [ 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0 ], [ 0, 0, 0, 0, 0, 0 ] ],
+  "station_times" : {
+    "bangalore" : "03:50:00",
+    "jaipur" : "04:50:00",
+    "delhi" : "05:50:00"
+  },
+  "stations" : [ "bangalore", "jaipur", "delhi" ]
+}, {
+  "train_id" : "rajdhani1",
+  "train_no" : "12951",
+  "seats" : [ [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ] ],
+  "station_times" : {
+    "mumbai" : "17:00:00",
+    "vadodara" : "20:30:00",
+    "kota" : "02:10:00",
+    "delhi" : "08:30:00"
+  },
+  "stations" : [ "mumbai", "vadodara", "kota", "delhi" ]
+} ]
